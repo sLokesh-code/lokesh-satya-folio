@@ -113,14 +113,22 @@
   if (cols.length) section("credentials", "Credentials", [h("div", { class: "cols" }, cols)]);
 
   // Contact
-  var cta = h("div", { class: "cta" }, [
-    h("a", { class: "btn primary", href: "mailto:" + P.email }, "Email me"),
-    ext(P.linkedin, "LinkedIn"),
-  ]);
+  // "Email me" toggles the address on and off; the revealed address is a mailto link.
+  var mailLink = h("a", { class: "email-reveal", id: "email-reveal", href: "mailto:" + P.email }, P.email);
+  mailLink.hidden = true;
+  var mailBtn = h("button", { type: "button", class: "btn primary", "aria-expanded": "false", "aria-controls": "email-reveal" }, "Email me");
+  mailBtn.addEventListener("click", function () {
+    var show = mailLink.hidden;
+    mailLink.hidden = !show;
+    mailBtn.setAttribute("aria-expanded", show ? "true" : "false");
+    mailBtn.textContent = show ? "Hide email" : "Email me";
+  });
+  var cta = h("div", { class: "cta" }, [mailBtn, ext(P.linkedin, "LinkedIn")]);
   cta.lastChild.className = "btn";
   if (P.github) { var g = ext(P.github, "GitHub"); g.className = "btn"; cta.appendChild(g); }
   section("contact", "Contact", [h("div", { class: "contact" }, [
     h("p", {}, "> open channel. Hiring for DevSecOps, DevOps, SRE, platform or MLOps? Let's talk."), cta,
+    h("p", { class: "email-line" }, mailLink),
   ])]);
 
   // Nav links (only for sections that rendered)

@@ -9,7 +9,7 @@
    ========================================================================== */
 
 window.PROFILE = {
-  name: "Lokesh Satyavada",
+  name: "Lokesh S",
   // The hero cycles through these, typed out one by one.
   roles: [
     "DevSecOps Engineer",
@@ -19,7 +19,7 @@ window.PROFILE = {
   ],
   tagline:
     "I automate cloud infrastructure, ship secure CI/CD pipelines and keep AWS and Azure environments cheap, observable and resilient.",
-  location: "Hyderabad, India",
+  location: "India · Earth · Orion Spur, Milky Way",
   email: "lokesh.1512@hotmail.com",
   // TODO: replace YOUR-HANDLE with your real LinkedIn handle.
   linkedin: "https://www.linkedin.com/in/YOUR-HANDLE",

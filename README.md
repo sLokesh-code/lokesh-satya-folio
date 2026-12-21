@@ -1,4 +1,4 @@
-# Lokesh Satyavada — Portfolio
+# Lokesh S — Portfolio
 
 A single-page portfolio for DevSecOps, DevOps, SRE, platform and MLOps roles. It is a plain static site with no framework, no build step and no dependencies except one Google Font. The look is a minimal "terminal of the future": Matrix code rain with Blade Runner-style amber and teal accents.
 
