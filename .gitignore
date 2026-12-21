@@ -1,0 +1,4 @@
+# Résumé PDFs contain a phone number: keep them out of the public repo
+*.pdf
+.DS_Store
+Thumbs.db
