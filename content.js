@@ -26,6 +26,29 @@ window.PROFILE = {
   // Optional: add  github: "https://github.com/YOUR-USERNAME"  to show a GitHub link.
   github: "",
 
+  /* --------------------------------------------------------------------
+     HERO DEMO: the live "secure edge" panel next to your name.
+     Each event sends one packet across the network diagram and prints a log
+     line plus a "# why" lesson. Events play in order and loop.
+       verdict: "ALLOW" or "DENY"
+       path:    "user-app"       user → WAF → ALB → app        (normal traffic)
+                "app-db"         app → database                (internal traffic)
+                "attacker-edge"  attacker → stopped at WAF/firewall
+                "attacker-db"    attacker → stopped at the isolated DB subnet
+     IPs use documentation ranges (RFC 5737), never real addresses.
+     -------------------------------------------------------------------- */
+  demo: {
+    command: "./watch-edge.sh   # stream WAF + security-group decisions",
+    events: [
+      { verdict: "ALLOW", path: "user-app", log: "tcp 198.51.100.24 → alb:443  rule=allow-https", why: "only HTTPS is public; the ALB forwards to a private app" },
+      { verdict: "DENY", path: "attacker-edge", log: "tcp 203.0.113.7 → :22  rule=no-public-ssh", why: "admins use SSM Session Manager, so port 22 never opens" },
+      { verdict: "DENY", path: "attacker-edge", log: "GET /api?id=1' OR '1'='1  waf=SQLi-managed-rule", why: "the WAF drops injection before it reaches the app" },
+      { verdict: "ALLOW", path: "app-db", log: "tcp app → db:5432  sg-app → sg-db", why: "security group references security group, not an IP range" },
+      { verdict: "DENY", path: "attacker-db", log: "tcp 203.0.113.50 → db:5432  no-route", why: "the isolated subnet has no route to the internet at all" },
+      { verdict: "DENY", path: "attacker-edge", log: "203.0.113.9 scan ports 1-1024  rate-limit", why: "port scans get throttled and flagged" },
+    ],
+  },
+
   about: [
     "DevSecOps engineer with 1.7+ years of experience building secure delivery pipelines and automating cloud infrastructure on AWS and Azure.",
     "I put security checks (SAST, SCA, DAST) into every commit, PR and release. I also run self-hosted observability for AI/LLM workloads and design disaster-recovery setups for production products. Open to DevSecOps, DevOps, SRE, platform and MLOps roles.",
