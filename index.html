@@ -41,6 +41,7 @@
         </div>
         <aside class="demo" id="demo" aria-label="Live demo: firewall decisions on a secure AWS network">
           <div class="demo-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>edge-firewall :: live</div>
+          <div class="demo-tabs" id="demo-tabs" role="group" aria-label="Choose a scenario"></div>
           <div id="demo-diagram"></div>
           <div class="term">
             <p class="cmd"><span class="ps">$</span> <span id="demo-cmd"></span><span class="cursor" aria-hidden="true">▌</span></p>
@@ -49,7 +50,7 @@
           <div class="demo-foot">
             <span><i class="dot ok" aria-hidden="true"></i>allowed <b id="n-allow">0</b></span>
             <span><i class="dot bad" aria-hidden="true"></i>blocked <b id="n-deny">0</b></span>
-            <span class="hint">defense in depth: edge → subnet → security group</span>
+            <span class="hint">defense in depth: pipeline → edge → app → subnet</span>
           </div>
         </aside>
       </div>

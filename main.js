@@ -194,22 +194,30 @@
       alb: [280, 128, "ALB", ""],
       app: [401, 128, "app · ECS", ""],
       db: [528, 128, "database", ""],
+      src: [50, 274, "git + deps", "ext"],
+      ci: [160, 274, "CI · scans", "fw"],
     };
     // Routes: points (node names or [x,y]) and where the ✓/✕ flag appears.
     var ROUTES = {
       "user-app": { pts: ["user", "waf", "alb", "app"], flag: [401, 100] },
       "app-db": { pts: ["app", "db"], flag: [528, 100] },
       "attacker-edge": { pts: ["attacker", [121, 140]], flag: [160, 100] },
+      "attacker-app": { pts: ["attacker", "waf", "alb", "app"], flag: [401, 170] },
       "attacker-db": { pts: ["attacker", [130, 232], [440, 232], [474, 196]], flag: [474, 184] },
+      "deps-ci": { pts: ["src", [121, 274]], flag: [160, 248] },
+      "ci-app": { pts: ["ci", [401, 274], "app"], flag: [401, 100] },
     };
     function pt(p) { return typeof p === "string" ? [N[p][0], N[p][1]] : p; }
 
-    var svg = s("svg", { viewBox: "0 0 600 250", role: "img", "aria-labelledby": "dg-t dg-d" }, [
+    var svg = s("svg", { viewBox: "0 0 600 300", role: "img", "aria-labelledby": "dg-t dg-d" }, [
       s("title", { id: "dg-t" }, "Secure AWS network: defense in depth"),
-      s("desc", { id: "dg-d" }, "Internet traffic passes a WAF and firewall, then a load balancer in a public subnet, an app in a private subnet, and a database in an isolated subnet. Attack traffic is blocked at the edge or at the isolated subnet."),
+      s("desc", { id: "dg-d" }, "Internet traffic passes a WAF and firewall, then a load balancer in a public subnet, an app in a private subnet, and a database in an isolated subnet. Below, code and dependencies pass a CI pipeline with security scans before deploying to the app. Attacks are blocked at the edge, in the app, at the isolated subnet, or in CI."),
     ]);
     // Zones
     svg.appendChild(s("text", { x: 50, y: 22, class: "zlabel", "text-anchor": "middle" }, "INTERNET"));
+    svg.appendChild(s("text", { x: 50, y: 244, class: "zlabel", "text-anchor": "middle" }, "SUPPLY CHAIN"));
+    svg.appendChild(s("polyline", { points: "199,274 401,274 401,147", class: "wire" }));
+    svg.appendChild(s("text", { x: 300, y: 268, class: "zlabel", "text-anchor": "middle" }, "deploy"));
     svg.appendChild(s("rect", { x: 220, y: 10, width: 372, height: 230, rx: 8, class: "vpc" }));
     svg.appendChild(s("text", { x: 232, y: 28, class: "zlabel vpc-l" }, "VPC"));
     [[232, 96, "public subnet"], [346, 110, "private subnet"], [474, 108, "isolated subnet"]].forEach(function (z) {
@@ -217,7 +225,7 @@
       svg.appendChild(s("text", { x: z[0] + z[1] / 2, y: 212, class: "zlabel", "text-anchor": "middle" }, z[2]));
     });
     // Wires (drawn under the boxes)
-    [["user", "waf"], ["attacker", "waf"], ["waf", "alb"], ["alb", "app"], ["app", "db"]].forEach(function (w) {
+    [["user", "waf"], ["attacker", "waf"], ["waf", "alb"], ["alb", "app"], ["app", "db"], ["src", "ci"]].forEach(function (w) {
       var a = pt(w[0]), b = pt(w[1]);
       svg.appendChild(s("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "wire" }));
     });
@@ -253,21 +261,51 @@
       if (!still) setTimeout(function () { f.remove(); }, 1500);
     }
 
-    // Reduced motion: static picture + full log, no animation.
-    if (reduce) {
+    // Scenario buttons: "All" plus one per topic in content.js (events carry `topic`).
+    var topics = (D.topics || []).filter(function (tp) {
+      return D.events.some(function (ev) { return ev.topic === tp.id; });
+    });
+    var current = "all", tabs = $("demo-tabs"), buttons = [];
+    function listFor(id) { return id === "all" ? D.events : D.events.filter(function (ev) { return ev.topic === id; }); }
+    function labelFor(id) {
+      for (var k = 0; k < topics.length; k++) if (topics[k].id === id) return topics[k].label;
+      return "all scenarios";
+    }
+    if (tabs && topics.length) {
+      [{ id: "all", label: "All" }].concat(topics).forEach(function (tp) {
+        var b = h("button", { type: "button", class: "tab", "aria-pressed": tp.id === current ? "true" : "false" }, tp.label);
+        b.addEventListener("click", function () { select(tp.id); });
+        buttons.push([tp.id, b]);
+        tabs.appendChild(b);
+      });
+    } else if (tabs) { tabs.hidden = true; }
+    function markTabs() {
+      buttons.forEach(function (x) { x[1].setAttribute("aria-pressed", x[0] === current ? "true" : "false"); });
+    }
+    function note(text) { logEl.appendChild(h("div", { class: "ln note" }, "# ── " + text + " ──")); }
+
+    // Reduced motion: static picture + full log for the chosen scenario, no animation.
+    function renderStatic() {
       cmdEl.textContent = D.command;
+      logEl.textContent = ""; flags.textContent = "";
+      nAllow = 0; nDeny = 0;
       var seen = {};
-      D.events.forEach(function (ev) {
+      listFor(current).forEach(function (ev) {
         log(ev);
-        var r = ROUTES[ev.path];
-        if (r && !seen[ev.path]) { seen[ev.path] = 1; flag(r, isOk(ev), true); }
+        var r = ROUTES[ev.path], key = r ? r.flag.join(",") : "";
+        if (r && !seen[key]) { seen[key] = 1; flag(r, isOk(ev), true); }
       });
       logEl.classList.add("all");
+    }
+    var select;
+    if (reduce) {
+      select = function (id) { current = id; markTabs(); renderStatic(); };
+      renderStatic();
       return;
     }
 
     // Pause while the hero is off-screen or the tab is hidden.
-    var active = true, onScreen = true, resume = null;
+    var active = true, onScreen = true, resume = null, gen = 0, started = false;
     function setActive() {
       active = onScreen && !document.hidden;
       if (active && resume) { var r = resume; resume = null; r(); }
@@ -278,17 +316,33 @@
       new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; setActive(); }).observe($("top"));
     }
 
-    function play(i) {
-      var ev = D.events[i % D.events.length], route = ROUTES[ev.path], ok = isOk(ev);
-      if (!route) { log(ev); return wait(1200, function () { play(i + 1); }); }
+    select = function (id) {
+      if (id === current) return;
+      current = id; markTabs();
+      gen++;                                 // cancels the packet currently in flight
+      resume = null;
+      layer.textContent = ""; flags.textContent = "";
+      note("scenario: " + labelFor(id));
+      if (started) play(0, gen);
+    };
+
+    function play(i, g) {
+      if (g !== gen) return;
+      var list = listFor(current);
+      var ev = list[i % list.length], route = ROUTES[ev.path], ok = isOk(ev);
+      if (!route) { log(ev); return wait(1200, function () { play(i + 1, g); }); }
       var pts = route.pts.map(pt), lens = [], total = 0;
       for (var k = 1; k < pts.length; k++) {
         var l = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
         lens.push(l); total += l;
       }
-      var dot = s("circle", { r: 5, cx: pts[0][0], cy: pts[0][1], class: "pkt " + (ok ? "ok" : "bad") });
-      layer.appendChild(dot);
-      var dur = Math.max(900, total * 4.5), t = 0, last = null;
+      // `burst` sends several packets in quick succession (e.g. a DDoS flood).
+      var n = Math.min(Math.max(ev.burst | 0, 1), 30), gap = 110, dots = [];
+      for (var q = 0; q < n; q++) {
+        dots.push(s("circle", { r: n > 1 ? 4 : 5, cx: pts[0][0], cy: pts[0][1], class: "pkt " + (ok ? "ok" : "bad") }));
+        layer.appendChild(dots[q]);
+      }
+      var dur = Math.max(900, total * 4.5), end = dur + (n - 1) * gap, t = 0, last = null;
       function at(f) {
         var d = f * total;
         for (var j = 0; j < lens.length; j++) {
@@ -300,16 +354,21 @@
         }
       }
       function frame(ts) {
+        if (g !== gen) { dots.forEach(function (d) { d.remove(); }); return; }
         if (!active) { resume = function () { last = null; requestAnimationFrame(frame); }; return; }
         if (last !== null) t += Math.min(ts - last, 50);
         last = ts;
-        var p = at(Math.min(t / dur, 1));
-        dot.setAttribute("cx", p[0]); dot.setAttribute("cy", p[1]);
-        if (t < dur) { requestAnimationFrame(frame); return; }
+        dots.forEach(function (dot, q) {
+          var f = Math.min(Math.max((t - q * gap) / dur, 0), 1);
+          var p = at(f);
+          dot.setAttribute("cx", p[0]); dot.setAttribute("cy", p[1]);
+          if (n > 1 && f >= 1 && !ok) dot.setAttribute("opacity", "0.35"); // dropped packets pile up
+        });
+        if (t < end) { requestAnimationFrame(frame); return; }
         flag(route, ok, false);
         log(ev);
-        setTimeout(function () { dot.remove(); }, ok ? 200 : 600);
-        wait(1400, function () { play(i + 1); });
+        setTimeout(function () { dots.forEach(function (d) { d.remove(); }); }, ok ? 200 : 600);
+        wait(1400, function () { play(i + 1, g); });
       }
       requestAnimationFrame(frame);
     }
@@ -318,7 +377,8 @@
     var c = 0;
     (function typeCmd() {
       cmdEl.textContent = D.command.slice(0, ++c);
-      if (c < D.command.length) wait(28, typeCmd); else wait(500, function () { play(0); });
+      if (c < D.command.length) wait(28, typeCmd);
+      else wait(500, function () { started = true; play(0, gen); });
     })();
   })();
 })();

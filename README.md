@@ -9,7 +9,7 @@ Everything on the page comes from **[content.js](content.js)**. Edit it, save, r
 |---|---|
 | Name, tagline, contact links | top of the file (`name`, `tagline`, `email`, `linkedin`, `github`) |
 | Typed hero roles | `roles` |
-| Hero network/firewall demo (log lines, lessons, routes) | `demo` (allowed routes are listed in the comment above it) |
+| Hero network/firewall demo (scenario buttons, log lines, lessons, routes) | `demo`: `topics` make the buttons; each event's `topic` decides which button plays it (routes are listed in the comment above it) |
 | Headline numbers | `stats` |
 | Skills panels | `capabilities` |
 | Jobs | `experience` |

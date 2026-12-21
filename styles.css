@@ -75,13 +75,22 @@ h1 { font-size: clamp(34px, 6vw, 64px); line-height: 1.05; margin: 0 0 16px; fon
 .lights { display: flex; gap: 6px; }
 .lights i { width: 9px; height: 9px; border-radius: 50%; background: #26333d; }
 .lights i:first-child { background: var(--amber); }
+.demo-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; }
+.demo-tabs[hidden] { display: none; }
+.tab {
+  font: inherit; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px solid #26333d; padding: 4px 10px; transition: color .15s, border-color .15s, background .15s;
+}
+.tab:hover { color: var(--teal); border-color: var(--teal); }
+.tab[aria-pressed="true"] { color: #00110a; background: var(--matrix); border-color: var(--matrix); font-weight: 600; }
+.ln.note { color: var(--teal); }
 #demo-diagram { padding: 10px 10px 0; }
 #demo-diagram svg { display: block; width: 100%; height: auto; font-family: var(--font); }
 .vpc { fill: rgba(0,229,255,.03); stroke: rgba(0,229,255,.35); stroke-width: 1; }
 .zone { fill: rgba(255,255,255,.015); stroke: #26333d; stroke-dasharray: 4 4; }
 .zlabel { fill: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
 .vpc-l { fill: var(--teal); }
-.wire { stroke: #2c3d49; stroke-width: 1.5; stroke-dasharray: 3 3; }
+.wire { fill: none; stroke: #2c3d49; stroke-width: 1.5; stroke-dasharray: 3 3; }
 .node rect { fill: #0e161d; stroke: #34495a; stroke-width: 1.2; }
 .node text { fill: var(--text); font-size: 11px; }
 .node.fw rect { stroke: var(--matrix); }
